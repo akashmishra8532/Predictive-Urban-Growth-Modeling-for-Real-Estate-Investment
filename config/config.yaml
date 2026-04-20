@@ -1,0 +1,136 @@
+# Predictive Urban Growth Modeling Configuration
+
+# Database Configuration
+database:
+  type: postgresql
+  host: localhost
+  port: 5432
+  name: urban_growth_db
+  user: postgres
+  password: ${DB_PASSWORD}
+  pool_size: 20
+  max_overflow: 10
+
+# Redis Configuration (for caching and task queue)
+redis:
+  host: localhost
+  port: 6379
+  db: 0
+  password: ${REDIS_PASSWORD}
+
+# Data Source Configuration
+data_sources:
+  municipal:
+    base_url: https://municipal.gov.in
+    tender_section: /tenders
+    public_works: /public-works
+    clu_policies: /land-use
+    scrape_interval_hours: 24
+    timeout_seconds: 30
+    retry_attempts: 3
+    
+  real_estate:
+    portals:
+      - name: 99acres
+        base_url: https://99acres.com
+        api_key: ${NINETY_NINE_ACRES_API_KEY}
+        scrape_interval_hours: 12
+      - name: MagicBricks
+        base_url: https://magicbricks.com
+        api_key: ${MAGIC_BRICKS_API_KEY}
+        scrape_interval_hours: 12
+    timeout_seconds: 30
+    retry_attempts: 3
+
+# Growth Velocity Score Weights (optimized by ML)
+gvs_weights:
+  municipal_score: 0.35
+  market_activity: 0.25
+  price_velocity: 0.25
+  rental_absorption: 0.15
+
+# Thresholds
+thresholds:
+  high_growth_zone: 75
+  medium_growth_zone: 50
+  undervalued_delta: 15
+  alert_threshold: 80
+
+# Model Configuration
+model:
+  type: ensemble
+  algorithms:
+    - random_forest
+    - gradient_boosting
+    - xgboost
+  train_test_split: 0.8
+  cross_validation_folds: 5
+  random_state: 42
+  hyperparameter_tuning: true
+
+# Time Horizon Configuration
+prediction_horizons:
+  - 24  # 24 months
+  - 36  # 36 months
+  - 48  # 48 months
+  - 60  # 60 months
+
+# Geospatial Configuration
+geospatial:
+  default_city: Delhi
+  coordinate_system: EPSG:4326
+  zone_radius_km: 2
+  heat_map_intensity: 0.6
+
+# API Configuration
+api:
+  host: 0.0.0.0
+  port: 8000
+  workers: 4
+  cors_origins:
+    - http://localhost:3000
+    - http://localhost:8501
+  rate_limit:
+    requests_per_minute: 100
+    burst_size: 20
+
+# Dashboard Configuration
+dashboard:
+  title: "Urban Growth Predictor"
+  refresh_interval_seconds: 300
+  max_zones_display: 50
+  default_time_horizon: 36
+
+# Logging Configuration
+logging:
+  level: INFO
+  format: "%(asctime)s - %(name)s - %(levelname)s - %(message)s"
+  file: logs/urban_growth.log
+  max_bytes: 10485760  # 10MB
+  backup_count: 5
+
+# Notification Configuration
+notifications:
+  email:
+    enabled: true
+    smtp_server: smtp.gmail.com
+    smtp_port: 587
+    sender: ${EMAIL_SENDER}
+    password: ${EMAIL_PASSWORD}
+    recipients:
+      - ${NOTIFICATION_EMAIL_1}
+      - ${NOTIFICATION_EMAIL_2}
+  
+  slack:
+    enabled: false
+    webhook_url: ${SLACK_WEBHOOK_URL}
+
+# Celery Configuration (for async tasks)
+celery:
+  broker_url: redis://localhost:6379/1
+  result_backend: redis://localhost:6379/2
+  task_serializer: json
+  accept_content: json
+  result_serializer: json
+  timezone: UTC
+  worker_concurrency: 4
